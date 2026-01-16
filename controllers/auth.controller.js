@@ -1,5 +1,6 @@
 import User from "../models/user.model.js"; 
 import bcrypt from "bcryptjs";
+import { generateTokenAndSetCookie } from "../utils/auth.utils.js";
 
 
 export const signup = async (req, res) => {
@@ -61,9 +62,52 @@ export const signup = async (req, res) => {
 };
 
 export const login = (req, res) => {
-  res.send("Login route")
+  try {
+    const {username , password } = req.body;
+    const user = await User.findOne({ username });
+    const ispasswordCorrect = await bcrypt.compare(password, user.password);
+
+    if (!user || !ispasswordCorrect) {
+      return res.status(400).json({ message: "Invalid username or password" });
+    }
+    generateTokenAndSetCookie(user._id, res);
+    res.status(200).json({
+      message: "Login successful",
+      _id: user._id,
+      username: user.username,
+      fullname: user.fullname,
+      email: user.email,
+      followers: user.followers,
+      following: user.following,
+      profileimg: user.profileimg,
+      coverimg: user.coverimg
+    });
+  }catch (error) {
+    console.error("Error during login:", error);
+    return res.status(500).json({ message: "Server error" });
+  }
 }
 
 export const logout = (req, res) => {
-  res.send("Logout route")
+  try {
+    res.cookie("jwt", "", {maxAge: 1 });
+    res.status(200).json({ message: "Logout successful" }); 
+  }
+  catch (error) {
+    console.error("Error during logout:", error);
+    return res.status(500).json({ message: "Server error" });
+  }
 };
+
+export const getMe = async (req, res) => {
+  try{
+    const user = await User.findById(req.userId).select("-password");
+    if(!user){
+      return res.status(404).json({ message: "User not found" });
+    }
+    res.status(200).json(user);
+  }catch (error) {
+    console.error("Error fetching user:", error);
+    return res.status(500).json({ message: "Server error" });
+  }
+}
