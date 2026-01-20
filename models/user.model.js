@@ -4,7 +4,8 @@ const userschema = new mongoose.Schema ({
     username: {type: String, required: true, unique: true},
     fullname: {type: String, required: true},
     email: {type: String, required: true, unique: true},
-    password: {type: String, required: true, maxlength:6},
+    // store bcrypt hashed passwords (length ~60) => require minimum length instead
+    password: {type: String, required: true, minlength:6},
     followers:[
         {
             type: mongoose.Schema.Types.ObjectId,

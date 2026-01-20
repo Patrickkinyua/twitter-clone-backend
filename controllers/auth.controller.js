@@ -1,6 +1,6 @@
 import User from "../models/user.model.js"; 
 import bcrypt from "bcryptjs";
-import { generateTokenAndSetCookie } from "../utils/auth.utils.js";
+import { generateTokenAndSetCookie } from "../lib/utils/genarateToken.js";
 
 
 export const signup = async (req, res) => {
@@ -9,33 +9,39 @@ export const signup = async (req, res) => {
     return res.status(400).json({ message: "All fields are required" });
   }
 
+  // Trim whitespace
+  const trimmedFullname = fullname.trim();
+  const trimmedUsername = username.trim();
+  const trimmedEmail = email.trim();
+  
+  if (!trimmedFullname || !trimmedUsername || !trimmedEmail || !password) {
+    return res.status(400).json({ message: "All fields are required" });
+  }
+
   const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-  if (!emailRegex.test(email)) {
+  if (!emailRegex.test(trimmedEmail)) {
     return res.status(400).json({ message: "Invalid email format" });
   }
 
   try {
-    const existingUser = await User.findOne({ username });
+    const existingUser = await User.findOne({ username: trimmedUsername });
 
     if (existingUser) {
       return res.status(400).json({ message: "Username already exists" });
     }
 
-    const existingEmail = await User.findOne({ email });
+    const existingEmail = await User.findOne({ email: trimmedEmail });
     if (existingEmail) {
       return res.status(400).json({ message: "Email already registered" });
     }
 
-
     const salt = await bcrypt.genSalt(10);
     const hashedPassword = await bcrypt.hash(password, salt);
 
-
-
     const newUser = new User({
-      fullname,
-      username,
-      email,
+      fullname: trimmedFullname,
+      username: trimmedUsername,
+      email: trimmedEmail,
       password: hashedPassword
     });
 
@@ -61,15 +67,32 @@ export const signup = async (req, res) => {
   }
 };
 
-export const login = (req, res) => {
+export const login = async (req, res) => {
   try {
-    const {username , password } = req.body;
-    const user = await User.findOne({ username });
-    const ispasswordCorrect = await bcrypt.compare(password, user.password);
-
-    if (!user || !ispasswordCorrect) {
-      return res.status(400).json({ message: "Invalid username or password" });
+    const { username, email, password } = req.body || {};
+    if ((!username && !email) || !password) {
+      return res.status(400).json({ message: "Username (or email) and password are required" });
     }
+
+    // Build query object - only include non-empty values
+    const query = [];
+    if (username && username.trim()) query.push({ username: username.trim() });
+    if (email && email.trim()) query.push({ email: email.trim() });
+    
+    if (query.length === 0) {
+      return res.status(400).json({ message: "Username or email is required" });
+    }
+
+    const user = await User.findOne({ $or: query });
+    if (!user) {
+      return res.status(400).json({ message: "Invalid username/email or password" });
+    }
+
+    const isPasswordCorrect = await bcrypt.compare(password, user.password);
+    if (!isPasswordCorrect) {
+      return res.status(400).json({ message: "Invalid username/email or password" });
+    }
+
     generateTokenAndSetCookie(user._id, res);
     res.status(200).json({
       message: "Login successful",
@@ -80,9 +103,9 @@ export const login = (req, res) => {
       followers: user.followers,
       following: user.following,
       profileimg: user.profileimg,
-      coverimg: user.coverimg
+      coverimg: user.coverimg,
     });
-  }catch (error) {
+  } catch (error) {
     console.error("Error during login:", error);
     return res.status(500).json({ message: "Server error" });
   }
