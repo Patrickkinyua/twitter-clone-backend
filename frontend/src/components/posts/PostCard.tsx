@@ -1,8 +1,9 @@
-import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useState, useEffect } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { postService } from '../../services/postService';
-import type { Post } from '../../types';
+import type { Post, Comment } from '../../types';
+import { formatDistanceToNow } from 'date-fns';
 import CommentSection from './CommentSection';
 
 interface PostCardProps {
@@ -12,61 +13,89 @@ interface PostCardProps {
 
 const PostCard = ({ post, onUpdate }: PostCardProps) => {
   const { user } = useAuth();
-  const [liked, setLiked] = useState(post.likes.includes(user?._id || ''));
-  const [likesCount, setLikesCount] = useState(post.likes.length);
+  const navigate = useNavigate();
+  const [liked, setLiked] = useState(post.likes?.includes(user?._id || '') || false);
+  const [likesCount, setLikesCount] = useState(post.likes?.length || 0);
   const [loading, setLoading] = useState(false);
   const [showComments, setShowComments] = useState(false);
+  const [comments, setComments] = useState<Comment[]>(post.comments || []);
+  const [commentCount, setCommentCount] = useState(post.comments?.length || 0);
+
+  useEffect(() => {
+    // Update local state when post prop changes
+    setLiked(post.likes?.includes(user?._id || '') || false);
+    setLikesCount(post.likes?.length || 0);
+    setCommentCount(post.comments?.length || 0);
+  }, [post, user?._id]);
 
   const handleLike = async () => {
-    if (loading) return;
+    if (loading || !user) return;
 
     setLoading(true);
     const wasLiked = liked;
-    setLiked(!liked);
-    setLikesCount(prev => wasLiked ? prev - 1 : prev + 1);
+
+    // Optimistic update
+    setLiked(!wasLiked);
+    setLikesCount(prev => wasLiked ? Math.max(0, prev - 1) : prev + 1);
 
     try {
       await postService.likePost(post._id);
+      onUpdate?.();
     } catch (error) {
       // Revert on error
       setLiked(wasLiked);
-      setLikesCount(prev => wasLiked ? prev + 1 : prev - 1);
+      setLikesCount(prev => wasLiked ? prev + 1 : Math.max(0, prev - 1));
+      console.error('Error liking post:', error);
     } finally {
       setLoading(false);
     }
   };
 
+  const handleCommentAdded = (newComment: Comment) => {
+    setComments(prev => [newComment, ...prev]);
+    setCommentCount(prev => prev + 1);
+    onUpdate?.();
+  };
+
+  const handleCommentDeleted = (commentId: string) => {
+    setComments(prev => prev.filter(c => c._id !== commentId));
+    setCommentCount(prev => Math.max(0, prev - 1));
+    onUpdate?.();
+  };
+
+  const navigateToProfile = (e: React.MouseEvent, username: string) => {
+    e.stopPropagation();
+    navigate(`/profile/${username}`);
+  };
+
+  const toggleComments = () => {
+    setShowComments(!showComments);
+  };
+
   const timeAgo = (date: string) => {
-    const seconds = Math.floor((new Date().getTime() - new Date(date).getTime()) / 1000);
-    if (seconds < 60) return 'just now';
-    const minutes = Math.floor(seconds / 60);
-    if (minutes < 60) return `${minutes}m ago`;
-    const hours = Math.floor(minutes / 60);
-    if (hours < 24) return `${hours}h ago`;
-    const days = Math.floor(hours / 24);
-    return `${days}d ago`;
+    return formatDistanceToNow(new Date(date), { addSuffix: true });
   };
 
   return (
     <div className="card hover:shadow-lg transition-shadow">
       {/* Post Header */}
       <div className="flex items-start justify-between mb-3">
-        <Link
-          to={`/profile/${post.user.username}`}
-          className="flex items-center space-x-3 flex-1"
+        <div
+          onClick={(e) => navigateToProfile(e, post.author?.username || '')}
+          className="flex items-center space-x-3 flex-1 cursor-pointer"
         >
           <img
-            src={post.user.profileimg || `https://ui-avatars.com/api/?name=${post.user.fullname}&background=4F46E5&color=fff`}
-            alt={post.user.fullname}
+            src={post.author?.profileimg || `https://ui-avatars.com/api/?name=${post.author?.fullname || 'Unknown'}&background=4F46E5&color=fff`}
+            alt={post.author?.fullname || 'Unknown User'}
             className="w-12 h-12 rounded-full border-2 border-campus-primary/20"
           />
           <div>
             <h3 className="font-semibold text-gray-900 hover:text-campus-primary transition-colors">
-              {post.user.fullname}
+              {post.author?.fullname || 'Unknown User'}
             </h3>
-            <p className="text-sm text-gray-500">@{post.user.username} · {timeAgo(post.createdAt)}</p>
+            <p className="text-sm text-gray-500">@{post.author?.username || 'unknown'} · {timeAgo(post.createdAt)}</p>
           </div>
-        </Link>
+        </div>
       </div>
 
       {/* Post Content */}
@@ -91,9 +120,8 @@ const PostCard = ({ post, onUpdate }: PostCardProps) => {
         <button
           onClick={handleLike}
           disabled={loading}
-          className={`flex items-center space-x-2 transition-colors ${
-            liked ? 'text-campus-secondary' : 'text-gray-500 hover:text-campus-secondary'
-          }`}
+          className={`flex items-center space-x-2 transition-colors ${liked ? 'text-campus-secondary' : 'text-gray-500 hover:text-campus-secondary'
+            }`}
         >
           <svg className="w-5 h-5" fill={liked ? 'currentColor' : 'none'} stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />

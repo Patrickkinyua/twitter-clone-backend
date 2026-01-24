@@ -18,12 +18,15 @@
   "dependencies": {
     "@types/react": "^19.2.8",
     "@types/react-dom": "^19.2.3",
+    "@types/socket.io-client": "^1.4.36",
     "autoprefixer": "^10.4.23",
     "axios": "^1.13.2",
+    "date-fns": "^4.1.0",
     "postcss": "^8.5.6",
     "react": "^19.2.3",
     "react-dom": "^19.2.3",
     "react-icons": "^5.5.0",
-    "react-router-dom": "^7.12.0"
+    "react-router-dom": "^7.12.0",
+    "socket.io-client": "^4.8.3"
   }
 }

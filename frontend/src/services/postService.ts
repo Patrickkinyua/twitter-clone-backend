@@ -1,7 +1,8 @@
 import api from './api';
-import type { Post } from '../types';
+import type { Post, Comment } from '../types';
 
 export const postService = {
+  // Post methods
   async createPost(data: { content: string; images?: string[] }) {
     const response = await api.post<Post>('/posts/create', data);
     return response.data;
@@ -34,8 +35,29 @@ export const postService = {
     return response.data;
   },
 
-  async commentPost(id: string, content: string) {
-    const response = await api.post(`/posts/comment/${id}`, { content });
+  // Comment methods
+  async getComments(postId: string) {
+    const response = await api.get<Comment[]>(`/posts/${postId}/comments`);
     return response.data;
   },
+
+  async commentPost(postId: string, content: string, images?: string[]) {
+    const response = await api.post<Comment>(`/posts/comment/${postId}`, { content, images });
+    return response.data;
+  },
+
+  async deleteComment(postId: string, commentId: string) {
+    const response = await api.delete(`/posts/${postId}/comment/${commentId}`);
+    return response.data;
+  },
+
+  async likeComment(commentId: string) {
+    const response = await api.post(`/comments/${commentId}/like`);
+    return response.data;
+  },
+
+  // Utility methods
+  formatDate(dateString: string) {
+    return new Date(dateString).toLocaleString();
+  }
 };

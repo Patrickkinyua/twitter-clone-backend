@@ -15,14 +15,13 @@ const Home = () => {
   const loadPosts = async () => {
     try {
       setLoading(true);
-      const feedPosts = await feedService.getHomeFeed();
-      // Ensure it's always an array
-      setPosts(Array.isArray(feedPosts) ? feedPosts : []);
+      const response = await postService.getAllPosts(1, 10);
+      setPosts(response.posts || []);
       setError('');
     } catch (err: any) {
       setError(err.response?.data?.message || 'Failed to load posts');
       console.error('Error loading posts:', err);
-      setPosts([]); // Reset to empty array on error
+      setPosts([]);
     } finally {
       setLoading(false);
     }

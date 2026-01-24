@@ -4,6 +4,7 @@ import Header from '../components/layout/Header';
 import Sidebar from '../components/layout/Sidebar';
 import PostCard from '../components/posts/PostCard';
 import CreatePost from '../components/posts/CreatePost';
+import EditProfileModal from '../components/profile/EditProfileModal';
 import { userService } from '../services/userService';
 import { feedService } from '../services/feedService';
 import { useAuth } from '../contexts/AuthContext';
@@ -17,29 +18,30 @@ const Profile = () => {
   const [loading, setLoading] = useState(true);
   const [following, setFollowing] = useState(false);
   const [loadingFollow, setLoadingFollow] = useState(false);
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
 
   const isOwnProfile = currentUser?.username === username;
 
+  const loadProfile = async () => {
+    if (!username) return;
+
+    try {
+      setLoading(true);
+      const user = await userService.getUserProfile(username);
+      setProfileUser(user);
+      setFollowing(currentUser?.following?.includes(user._id) || false);
+
+      // Load user's posts
+      const userPosts = await feedService.getUserTimeline(username);
+      setPosts(Array.isArray(userPosts) ? userPosts : []);
+    } catch (error) {
+      console.error('Error loading profile:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
   useEffect(() => {
-    const loadProfile = async () => {
-      if (!username) return;
-
-      try {
-        setLoading(true);
-        const user = await userService.getUserProfile(username);
-        setProfileUser(user);
-        setFollowing(currentUser?.following?.includes(user._id) || false);
-
-        // Load user's posts
-        const userPosts = await feedService.getUserTimeline(username);
-        setPosts(Array.isArray(userPosts) ? userPosts : []);
-      } catch (error) {
-        console.error('Error loading profile:', error);
-      } finally {
-        setLoading(false);
-      }
-    };
-
     loadProfile();
   }, [username, currentUser]);
 
@@ -75,6 +77,10 @@ const Profile = () => {
         setPosts([]);
       });
     }
+  };
+
+  const handleProfileUpdate = () => {
+    loadProfile();
   };
 
   if (loading) {
@@ -140,15 +146,34 @@ const Profile = () => {
                     alt={profileUser.fullname}
                     className="w-32 h-32 rounded-full border-4 border-white shadow-lg"
                   />
-                  {!isOwnProfile && (
-                    <button
-                      onClick={handleFollow}
-                      disabled={loadingFollow}
-                      className={`btn-primary mt-24 ${following ? 'bg-gray-600 hover:bg-gray-700' : ''}`}
-                    >
-                      {loadingFollow ? '...' : following ? 'Following' : 'Follow'}
-                    </button>
-                  )}
+
+                  <div className="mt-24 space-x-2">
+                    {isOwnProfile ? (
+                      <button
+                        onClick={() => setIsEditModalOpen(true)}
+                        className="btn-outline"
+                      >
+                        Edit Profile
+                      </button>
+                    ) : (
+                      <>
+                        <button
+                          onClick={handleFollow}
+                          disabled={loadingFollow}
+                          className={`btn-primary ${following ? 'bg-gray-600 hover:bg-gray-700' : ''}`}
+                        >
+                          {loadingFollow ? '...' : following ? 'Following' : 'Follow'}
+                        </button>
+                        <Link
+                          to="/messages"
+                          state={{ recipientId: profileUser._id }}
+                          className="btn-outline"
+                        >
+                          Message
+                        </Link>
+                      </>
+                    )}
+                  </div>
                 </div>
 
                 <div>
@@ -224,6 +249,15 @@ const Profile = () => {
           </aside>
         </div>
       </div>
+
+      {isOwnProfile && (
+        <EditProfileModal
+          user={profileUser}
+          isOpen={isEditModalOpen}
+          onClose={() => setIsEditModalOpen(false)}
+          onUpdate={handleProfileUpdate}
+        />
+      )}
     </div>
   );
 };

@@ -1,8 +1,10 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
+import { useNotifications } from '../../contexts/NotificationContext';
 
 const Header = () => {
   const { user, logout } = useAuth();
+  const { unreadMessageCount } = useNotifications();
   const navigate = useNavigate();
 
   const handleLogout = async () => {
@@ -23,23 +25,33 @@ const Header = () => {
           </Link>
 
           {/* Navigation */}
-          <nav className="hidden md:flex items-center space-x-6">
-            <Link to="/" className="text-gray-700 hover:text-campus-primary font-medium transition-colors">
+          <nav className="flex items-center space-x-4 md:space-x-6">
+            <Link to="/" className="text-gray-700 hover:text-campus-primary font-medium transition-colors hidden md:block">
               Home
             </Link>
             {user && (
               <>
-                <Link 
-                  to="/study-groups" 
-                  className="text-gray-700 hover:text-campus-primary font-medium transition-colors"
+                <Link
+                  to="/study-groups"
+                  className="text-gray-700 hover:text-campus-primary font-medium transition-colors hidden md:block"
                 >
                   Study Groups
                 </Link>
-                <Link 
-                  to={`/profile/${user.username}`} 
-                  className="text-gray-700 hover:text-campus-primary font-medium transition-colors"
+                <Link
+                  to="/messages"
+                  className="relative text-gray-700 hover:text-campus-primary font-medium transition-colors"
                 >
-                  Profile
+                  <span className="hidden md:inline">Messages</span>
+                  <span className="md:hidden">
+                    <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 10h.01M12 10h.01M16 10h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+                    </svg>
+                  </span>
+                  {unreadMessageCount > 0 && (
+                    <span className="absolute -top-1 -right-2 flex items-center justify-center min-w-[1.25rem] h-5 px-1 bg-red-500 text-white text-xs font-bold rounded-full">
+                      {unreadMessageCount > 99 ? '99+' : unreadMessageCount}
+                    </span>
+                  )}
                 </Link>
               </>
             )}

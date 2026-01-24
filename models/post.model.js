@@ -15,6 +15,8 @@ const postSchema = new mongoose.Schema(
       maxlength: 1000
     },
 
+    
+
     images: [
       {
         type: String

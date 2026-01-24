@@ -21,4 +21,9 @@ export const userService = {
     const response = await api.get<User[]>('/users/suggested');
     return response.data;
   },
+
+  async searchUsers(query: string) {
+    const response = await api.get<{ results: User[] }>(`/search/users?q=${query}`);
+    return response.data.results;
+  },
 };

@@ -14,14 +14,14 @@ export const getHomeFeed = async (req, res) => {
 
     const authors = [userId, ...currentUser.following];
 
-    const filter = { user: { $in: authors } };
+    const filter = { author: { $in: authors } };
 
     const posts = await Post.find(filter)
       .sort({ createdAt: -1 })
       .skip(skip)
       .limit(limit)
-      .populate('user', 'username fullname profileimg')
-      .populate({ path: 'comments', populate: { path: 'user', select: 'username profileimg fullname' } });
+      .populate('author', 'username fullname profileimg')
+      .populate({ path: 'comments', populate: { path: 'author', select: 'username profileimg fullname' } });
 
     const total = await Post.countDocuments(filter);
 
@@ -43,14 +43,14 @@ export const getUserTimeline = async (req, res) => {
     const user = await User.findOne({ username }).select('_id username fullname profileimg');
     if (!user) return res.status(404).json({ message: 'User not found' });
 
-    const filter = { user: user._id };
+    const filter = { author: user._id };
 
     const posts = await Post.find(filter)
       .sort({ createdAt: -1 })
       .skip(skip)
       .limit(limit)
-      .populate('user', 'username fullname profileimg')
-      .populate({ path: 'comments', populate: { path: 'user', select: 'username profileimg fullname' } });
+      .populate('author', 'username fullname profileimg')
+      .populate({ path: 'comments', populate: { path: 'author', select: 'username profileimg fullname' } });
 
     const total = await Post.countDocuments(filter);
 

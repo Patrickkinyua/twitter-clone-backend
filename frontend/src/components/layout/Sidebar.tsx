@@ -1,8 +1,10 @@
 import { Link } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
+import { useNotifications } from '../../contexts/NotificationContext';
 
 const Sidebar = () => {
   const { user } = useAuth();
+  const { unreadMessageCount } = useNotifications();
 
   return (
     <aside className="hidden lg:block w-64 h-screen sticky top-16">
@@ -40,6 +42,23 @@ const Sidebar = () => {
                 </svg>
                 <span className="font-medium">Study Groups</span>
               </Link>
+
+              <Link
+                to="/messages"
+                className="flex items-center justify-between p-3 rounded-lg hover:bg-gray-100 text-gray-700 hover:text-campus-primary transition-colors"
+              >
+                <div className="flex items-center space-x-3">
+                  <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 10h.01M12 10h.01M16 10h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+                  </svg>
+                  <span className="font-medium">Messages</span>
+                </div>
+                {unreadMessageCount > 0 && (
+                  <span className="bg-red-500 text-white text-xs font-bold px-2 py-0.5 rounded-full">
+                    {unreadMessageCount > 99 ? '99+' : unreadMessageCount}
+                  </span>
+                )}
+              </Link>
             </>
           )}
         </nav>
@@ -57,10 +76,10 @@ const Sidebar = () => {
                 <p className="text-sm text-gray-600 mb-1">🎓 Events</p>
                 <p className="text-xs text-gray-500">Campus happenings</p>
               </div>
-              <div className="p-3 bg-campus-light rounded-lg">
+              <Link to="/messages" className="block p-3 bg-campus-light rounded-lg hover:bg-campus-light/80 transition-colors">
                 <p className="text-sm text-gray-600 mb-1">💬 Messages</p>
                 <p className="text-xs text-gray-500">Connect with peers</p>
-              </div>
+              </Link>
             </div>
           </div>
         )}

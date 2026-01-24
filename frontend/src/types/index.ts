@@ -15,7 +15,7 @@ export interface User {
 
 export interface Post {
   _id: string;
-  user: User;
+  author: User;
   content: string;
   images?: string[];
   likes: string[];
@@ -26,9 +26,10 @@ export interface Post {
 
 export interface Comment {
   _id: string;
-  user: User;
+  author: User;
   post: string;
   content: string;
+  images?: string[];
   createdAt: string;
   updatedAt: string;
 }
@@ -74,4 +75,39 @@ export interface AuthResponse {
   coverimg?: string;
   followers: string[];
   following: string[];
+}
+
+export interface FileAttachment {
+  name: string;
+  url: string;
+  type?: string;
+  size?: number;
+}
+
+export interface Message {
+  _id: string;
+  conversation: string;
+  sender: User;
+  content: string;
+  images?: string[];
+  files?: FileAttachment[];
+  messageType: 'text' | 'image' | 'file' | 'system';
+  readAt?: string;
+  createdAt: string;
+}
+
+export interface Conversation {
+  _id: string;
+  participants: User[];
+  otherUser?: User; // Helper for frontend to know which user is "the other one"
+  status: 'active' | 'pending' | 'blocked';
+  lastMessage?: {
+    content: string;
+    sender: string;
+    createdAt: string;
+  };
+  unreadCount?: number;
+  isRequester?: boolean;
+  requestedBy?: string;
+  updatedAt: string;
 }
